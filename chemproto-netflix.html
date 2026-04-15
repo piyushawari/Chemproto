@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChemProto – Mosquito Repellent Liquid</title>
+
+  <!-- Netflix uses Bebas Neue + Netflix Sans (we use Bebas Neue + Barlow) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== NETFLIX PALETTE ===== */
+    :root {
+      --red:      #E50914;
+      --red-dk:   #B20710;
+      --red-lt:   #FF1E2D;
+      --black:    #000000;
+      --bg:       #141414;
+      --surface:  #1F1F1F;
+      --surface2: #2A2A2A;
+      --border:   rgba(255,255,255,0.1);
+      --text:     #FFFFFF;
+      --text-sub: #E5E5E5;
+      --text-dim: #808080;
+      --radius:   4px;
+      --radius-md:8px;
+      --t:        0.25s ease;
+    }
+
+    /* ===== RESET ===== */
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    html { scroll-behavior:smooth; }
+    body {
+      font-family:'Barlow', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    /* ===== SCROLL PROGRESS ===== */
+    #sp {
+      position:fixed; top:0; left:0; height:3px; width:0%;
+      background: var(--red);
+      z-index:9999; transition:width 0.1s linear;
+    }
+
+    /* ===== LOADER ===== */
+    #loader {
+      position:fixed; inset:0; background:#000;
+      z-index:10000; display:flex; align-items:center; justify-content:center;
+      flex-direction:column; gap:20px; transition:opacity 0.6s ease;
+    }
+    #loader.done { opacity:0; pointer-events:none; }
+    .l-logo {
+      font-family:'Bebas Neue', sans-serif;
+      font-size:3.5rem; letter-spacing:2px;
+      color: var(--red);
+      text-shadow: 0 0 40px rgba(229,9,20,0.6);
+      animation: logoPulse 1.5s ease infinite alternate;
+    }
+    @keyframes logoPulse { 0%{text-shadow:0 0 20px rgba(229,9,20,0.4);} 100%{text-shadow:0 0 60px rgba(229,9,20,0.9);} }
+    .l-bar { width:200px; height:3px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden; }
+    .l-fill { height:100%; width:0%; background:var(--red); animation:lfill 1.8s ease forwards; border-radius:3px; }
+    @keyframes lfill { to{width:100%;} }
+    .l-sub { font-size:0.65rem; letter-spacing:4px; text-transform:uppercase; color:rgba(255,255,255,0.3); }
+
+    /* ===== NAVBAR ===== */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:1000;
+      height:68px; padding:0 4%;
+      display:flex; align-items:center; justify-content:space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
+      transition: background var(--t), box-shadow var(--t);
+    }
+    nav.solid { background: rgba(20,20,20,0.98); box-shadow:0 2px 20px rgba(0,0,0,0.8); }
+    .n-logo {
+      font-family:'Bebas Neue', sans-serif;
+      font-size:2rem; letter-spacing:2px;
+      color:var(--red); text-decoration:none; cursor:pointer;
+      transition: transform var(--t);
+      display:flex; align-items:center; gap:10px;
+    }
+    .n-logo:hover { transform:scale(1.04); }
+    .n-logo small {
+      font-family:'Barlow',sans-serif;
+      font-size:0.55rem; font-weight:600; letter-spacing:3px;
+      text-transform:uppercase; color:rgba(255,255,255,0.5);
+      border-left:2px solid var(--red); padding-left:10px; line-height:1.2;
+    }
+    .n-links { display:flex; gap:4px; list-style:none; align-items:center; }
+    .n-links a {
+      color:var(--text-sub); text-decoration:none;
+      font-size:0.82rem; font-weight:500;
+      padding:6px 12px; border-radius:var(--radius);
+      transition:all var(--t); letter-spacing:0.3px;
+    }
+    .n-links a:hover { color:#fff; }
+    .n-links a.active { color:#fff; font-weight:700; }
+    .n-right { display:flex; align-items:center; gap:16px; }
+    .n-search {
+      background:transparent; border:1px solid rgba(255,255,255,0.5);
+      color:#fff; padding:5px 12px; border-radius:var(--radius);
+      font-family:'Barlow',sans-serif; font-size:0.8rem;
+      transition:all var(--t); width:36px; cursor:pointer;
+    }
+    .n-search:focus { width:160px; outline:none; background:rgba(0,0,0,0.7); border-color:#fff; }
+    .n-avatar {
+      width:32px; height:32px; border-radius:var(--radius);
+      background:var(--red); display:flex; align-items:center; justify-content:center;
+      font-size:1rem; cursor:pointer; transition:opacity var(--t);
+    }
+    .n-avatar:hover { opacity:0.8; }
+    /* Hamburger */
+    .hburg { display:none; flex-direction:column; gap:5px; cursor:pointer; padding:4px; }
+    .hburg span { display:block; width:22px; height:2px; background:#fff; border-radius:2px; transition:all var(--t); }
+    .hburg.open span:nth-child(1){ transform:translateY(7px) rotate(45deg); }
+    .hburg.open span:nth-child(2){ opacity:0; }
+    .hburg.open span:nth-child(3){ transform:translateY(-7px) rotate(-45deg); }
+    .mmenu {
+      display:none; position:fixed; top:68px; left:0; right:0;
+      background:rgba(20,20,20,0.98); backdrop-filter:blur(10px);
+      border-top:1px solid var(--border); padding:1rem 4% 1.5rem;
+      z-index:999; flex-direction:column; gap:2px;
+    }
+    .mmenu.open { display:flex; }
+    .mmenu a {
+      color:var(--text-sub); text-decoration:none; padding:11px 14px;
+      border-radius:var(--radius); font-size:0.92rem; font-weight:500; transition:all var(--t);
+    }
+    .mmenu a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+
+    /* ===== MAIN ===== */
+    main { position:relative; padding-top:68px; }
+    section { display:none; }
+    section.active { display:block; animation:fade 0.4s ease; }
+    @keyframes fade { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+
+    /* ===== HERO ===== */
+    #home.active {
+      display:flex !important;
+      min-height:calc(100vh - 68px);
+      align-items:center;
+      position:relative;
+      overflow:hidden;
+    }
+    /* Hero background gradient like Netflix */
+    .hero-bg {
+      position:absolute; inset:0;
+      background:
+        linear-gradient(to right, rgba(0,0,0,0.95) 40%, rgba(0,0,0,0.3) 100%),
+        linear-gradient(to top, rgba(20,20,20,1) 0%, transparent 30%),
+        radial-gradient(ellipse at 70% 50%, rgba(229,9,20,0.15) 0%, transparent 60%);
+    }
+    /* Animated grid pattern */
+    .hero-grid {
+      position:absolute; inset:0; pointer-events:none;
+      background-image:
+        linear-gradient(rgba(229,9,20,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(229,9,20,0.03) 1px, transparent 1px);
+      background-size:60px 60px;
+      mask-image: linear-gradient(to right, transparent 0%, black 40%, black 70%, transparent 100%);
+      animation:gridScroll 20s linear infinite;
+    }
+    @keyframes gridScroll { 0%{background-position:0 0;} 100%{background-position:60px 60px;} }
+
+    .hero-content {
+      position:relative; z-index:1;
+      max-width:1200px; margin:0 auto; padding:4rem 4%;
+      width:100%;
+    }
+    .hero-badge {
+      display:inline-flex; align-items:center; gap:8px;
+      background:var(--red); color:#fff;
+      font-size:0.7rem; font-weight:700; letter-spacing:3px;
+      text-transform:uppercase; padding:5px 14px; border-radius:var(--radius);
+      margin-bottom:1.5rem;
+    }
+    .hero-badge .dot { width:6px; height:6px; background:#fff; border-radius:50%; animation:blink 1.5s infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+
+    h1.htitle {
+      font-family:'Bebas Neue', sans-serif;
+      font-size:clamp(3.5rem,8vw,6.5rem);
+      letter-spacing:3px; line-height:0.95;
+      color:#fff; margin-bottom:1.2rem;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.8);
+    }
+    h1.htitle span { color:var(--red); }
+    .hero-meta {
+      display:flex; align-items:center; gap:12px;
+      margin-bottom:1.2rem; font-size:0.82rem;
+    }
+    .hm-badge {
+      border:1.5px solid var(--text-sub); color:var(--text-sub);
+      padding:1px 6px; border-radius:2px; font-size:0.7rem; font-weight:600;
+    }
+    .hm-dot { width:4px; height:4px; background:var(--text-dim); border-radius:50%; }
+    .hdesc {
+      font-size:1.05rem; color:var(--text-sub); line-height:1.65;
+      max-width:480px; margin-bottom:2rem; font-weight:300;
+    }
+    .hero-btns { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:2.5rem; }
+
+    /* Netflix-style buttons */
+    .btn-play {
+      background:#fff; color:#000;
+      border:none; padding:13px 30px;
+      border-radius:var(--radius); font-family:'Barlow',sans-serif;
+      font-weight:700; font-size:1rem; cursor:pointer;
+      display:inline-flex; align-items:center; gap:10px;
+      transition:all var(--t); letter-spacing:0.3px;
+    }
+    .btn-play:hover { background:rgba(255,255,255,0.85); transform:scale(1.03); }
+    .btn-info {
+      background:rgba(109,109,110,0.7); color:#fff;
+      border:none; padding:13px 28px;
+      border-radius:var(--radius); font-family:'Barlow',sans-serif;
+      font-weight:700; font-size:1rem; cursor:pointer;
+      display:inline-flex; align-items:center; gap:10px;
+      transition:all var(--t); letter-spacing:0.3px;
+      backdrop-filter:blur(4px);
+    }
+    .btn-info:hover { background:rgba(109,109,110,0.5); transform:scale(1.03); }
+
+    /* Stats row */
+    .hero-stats {
+      display:flex; gap:2.5rem; padding-top:1.5rem;
+      border-top:1px solid rgba(255,255,255,0.1);
+    }
+    .hs-item { display:flex; flex-direction:column; }
+    .hs-num {
+      font-family:'Bebas Neue',sans-serif; font-size:2rem;
+      color:var(--red); letter-spacing:1px; line-height:1;
+    }
+    .hs-label { font-size:0.7rem; color:var(--text-dim); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+
+    /* ===== SECTION WRAPPER ===== */
+    .w { max-width:1200px; margin:0 auto; padding:5rem 4%; }
+
+    /* Netflix row label */
+    .row-label {
+      display:flex; align-items:baseline; gap:12px;
+      margin-bottom:1.2rem;
+    }
+    .row-title {
+      font-family:'Bebas Neue',sans-serif;
+      font-size:1.6rem; letter-spacing:2px; color:#fff;
+    }
+    .row-see {
+      font-size:0.75rem; font-weight:600; color:var(--red);
+      letter-spacing:1.5px; text-transform:uppercase; cursor:pointer;
+      transition:color var(--t);
+    }
+    .row-see:hover { color:#fff; }
+
+    /* Section title big */
+    h2.stitle {
+      font-family:'Bebas Neue',sans-serif;
+      font-size:clamp(2.2rem,5vw,3.5rem);
+      letter-spacing:3px; color:#fff; margin-bottom:0.6rem;
+    }
+    h2.stitle span { color:var(--red); }
+    .ssub {
+      font-size:0.95rem; color:var(--text-dim); line-height:1.65;
+      font-weight:300; max-width:520px; margin-bottom:2.5rem;
+    }
+
+    /* ===== NETFLIX CARD (thumbnail style) ===== */
+    .card-row { display:flex; gap:8px; overflow-x:auto; padding-bottom:12px; }
+    .card-row::-webkit-scrollbar { height:3px; }
+    .card-row::-webkit-scrollbar-track { background:rgba(255,255,255,0.05); border-radius:3px; }
+    .card-row::-webkit-scrollbar-thumb { background:var(--red); border-radius:3px; }
+
+    /* Grid cards */
+    .cg { display:grid; gap:8px; }
+    .cg3 { grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+    .cg2 { grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); }
+
+    .ncard {
+      background:var(--surface); border-radius:var(--radius-md);
+      overflow:hidden; cursor:default;
+      transition:transform 0.3s ease, box-shadow 0.3s ease;
+      position:relative;
+    }
+    .ncard:hover { transform:scale(1.05) translateY(-4px); z-index:10; box-shadow:0 20px 60px rgba(0,0,0,0.8); }
+    .ncard-thumb {
+      height:140px;
+      background:linear-gradient(135deg,var(--red-dk),rgba(229,9,20,0.15));
+      display:flex; align-items:center; justify-content:center;
+      font-size:3rem; position:relative; overflow:hidden;
+    }
+    .ncard-thumb::after {
+      content:""; position:absolute; inset:0;
+      background:linear-gradient(to top, var(--surface) 0%, transparent 60%);
+    }
+    .ncard-em { position:relative; z-index:1; filter:drop-shadow(0 4px 16px rgba(0,0,0,0.6)); }
+    .ncard-body { padding:14px 16px 16px; }
+    .ncard-top {
+      display:flex; align-items:center; gap:8px; margin-bottom:8px;
+    }
+    .ncard-play {
+      width:30px; height:30px; border-radius:50%;
+      background:#fff; color:#000;
+      display:flex; align-items:center; justify-content:center;
+      font-size:0.8rem; flex-shrink:0;
+      opacity:0; transform:scale(0.8);
+      transition:all 0.25s ease;
+    }
+    .ncard:hover .ncard-play { opacity:1; transform:scale(1); }
+    .ncard-badge {
+      font-size:0.6rem; font-weight:700; letter-spacing:1.5px;
+      text-transform:uppercase; color:var(--red); border:1px solid var(--red);
+      padding:2px 7px; border-radius:2px;
+    }
+    .ncard h3 {
+      font-family:'Bebas Neue',sans-serif; letter-spacing:1px;
+      font-size:1.05rem; color:#fff; margin-bottom:5px;
+    }
+    .ncard p { font-size:0.78rem; color:var(--text-dim); line-height:1.5; font-weight:300; }
+
+    /* ===== PROCEDURE (Netflix episode list style) ===== */
+    #procedure { background: linear-gradient(to bottom, var(--black), var(--bg)); }
+    .ep-list { display:flex; flex-direction:column; gap:2px; }
+    .ep-item {
+      display:flex; gap:1.5rem; align-items:center;
+      padding:1.2rem 1rem; border-radius:var(--radius-md);
+      background:var(--surface); border:1px solid transparent;
+      cursor:default; transition:all var(--t);
+      opacity:0; transform:translateX(-16px);
+    }
+    .ep-item.vis { opacity:1; transform:translateX(0); }
+    .ep-item:hover { background:var(--surface2); border-color:rgba(255,255,255,0.08); }
+    .ep-num {
+      font-family:'Bebas Neue',sans-serif; font-size:1.8rem;
+      color:var(--text-dim); letter-spacing:1px; min-width:36px; text-align:center;
+    }
+    .ep-thumb {
+      width:120px; height:68px; flex-shrink:0;
+      background:linear-gradient(135deg,rgba(229,9,20,0.3),rgba(229,9,20,0.05));
+      border-radius:var(--radius);
+      display:flex; align-items:center; justify-content:center; font-size:1.8rem;
+    }
+    .ep-info { flex:1; }
+    .ep-info h4 {
+      font-family:'Bebas Neue',sans-serif; letter-spacing:1px;
+      font-size:1rem; color:#fff; margin-bottom:4px;
+    }
+    .ep-info p { font-size:0.8rem; color:var(--text-dim); line-height:1.5; font-weight:300; }
+    .ep-dur { font-size:0.72rem; color:var(--text-dim); letter-spacing:1px; white-space:nowrap; }
+
+    /* ===== BLOCK DIAGRAM ===== */
+    #diagram { background: var(--bg); }
+    .flow { display:flex; flex-direction:column; align-items:center; }
+    .fnode {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius-md); padding:14px 32px;
+      display:flex; align-items:center; gap:10px;
+      font-weight:600; font-size:0.9rem; color:var(--text-sub);
+      min-width:300px; text-align:center; justify-content:center;
+      transition:all var(--t); cursor:default; position:relative;
+    }
+    .fnode:hover { background:var(--surface2); border-color:rgba(229,9,20,0.4); color:#fff; transform:scale(1.03); }
+    .fnode.fs { border-color:var(--red); color:#fff; background:rgba(229,9,20,0.1); }
+    .fnode.fe {
+      border-color:var(--red); background:var(--red);
+      color:#fff; font-family:'Bebas Neue',sans-serif;
+      letter-spacing:1.5px; font-size:1rem;
+      box-shadow:0 4px 24px rgba(229,9,20,0.4);
+    }
+    .farr { padding:6px 0; display:flex; flex-direction:column; align-items:center; }
+    .farr::before { content:"│"; color:rgba(229,9,20,0.4); font-size:1rem; }
+    .farr::after { content:"▼"; color:var(--red); font-size:0.7rem; }
+
+    /* ===== MEDIA ===== */
+    #media { background: linear-gradient(to bottom, var(--bg), var(--black)); }
+    .vwrap {
+      border-radius:var(--radius-md); overflow:hidden;
+      box-shadow:0 16px 64px rgba(0,0,0,0.8);
+      border:1px solid rgba(255,255,255,0.08);
+      aspect-ratio:16/9; position:relative;
+    }
+    .vwrap iframe { width:100%; height:100%; display:block; }
+
+    /* ===== APPLICATIONS ===== */
+    #applications { background:var(--bg); }
+    .acard {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius-md); padding:2rem;
+      transition:all var(--t);
+    }
+    .acard:hover { background:var(--surface2); border-color:rgba(229,9,20,0.3); transform:translateY(-3px); box-shadow:0 12px 40px rgba(0,0,0,0.6); }
+    .acard h3 {
+      font-family:'Bebas Neue',sans-serif; letter-spacing:1.5px;
+      font-size:1.4rem; margin-bottom:1.2rem; color:#fff;
+      display:flex; align-items:center; gap:10px;
+    }
+    .acard ul { list-style:none; display:flex; flex-direction:column; gap:10px; }
+    .acard ul li { display:flex; align-items:center; gap:12px; font-size:0.88rem; color:var(--text-dim); }
+    .acard.gr ul li::before { content:""; width:8px; height:8px; border-radius:50%; background:#46d369; flex-shrink:0; }
+    .acard.rd ul li::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--red); flex-shrink:0; }
+
+    /* ===== MECHANISM ===== */
+    #reaction { background: linear-gradient(to bottom, var(--black), var(--bg)); }
+    .mbox {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius-md); padding:3rem; text-align:center;
+      position:relative; overflow:hidden;
+    }
+    .mbox::before {
+      content:""; position:absolute; inset:0;
+      background:radial-gradient(ellipse at center, rgba(229,9,20,0.06) 0%, transparent 65%);
+      pointer-events:none;
+    }
+    .mbox-icon { font-size:3.5rem; margin-bottom:1.2rem; display:block; }
+    .mbox p {
+      font-size:1rem; color:var(--text-dim); line-height:1.8;
+      max-width:560px; margin:0 auto; font-weight:300;
+    }
+    .mtags { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:1.5rem; }
+    .mtag {
+      background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.3);
+      color:var(--red); border-radius:2px; padding:4px 13px;
+      font-size:0.7rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+    }
+
+    /* ===== QUIZ ===== */
+    #quiz { background: var(--bg); }
+    .qcard {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius-md); padding:2.5rem;
+      max-width:680px; margin:0 auto;
+    }
+    .qhdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; }
+    .qnum {
+      font-family:'Bebas Neue',sans-serif; letter-spacing:2px;
+      font-size:0.85rem; color:var(--red);
+    }
+    .qbadge {
+      background:rgba(229,9,20,0.15); border:1px solid rgba(229,9,20,0.3);
+      border-radius:2px; padding:4px 12px; font-size:0.75rem; font-weight:700;
+      color:var(--red); letter-spacing:1px;
+    }
+    .qpbar { height:3px; background:rgba(255,255,255,0.08); margin-bottom:2rem; }
+    .qpfill { height:100%; background:var(--red); transition:width 0.5s ease; }
+    .qquestion {
+      font-family:'Bebas Neue',sans-serif; letter-spacing:1px;
+      font-size:1.4rem; color:#fff; line-height:1.25; margin-bottom:1.5rem;
+    }
+    .qopts { display:flex; flex-direction:column; gap:8px; }
+    .qopt {
+      background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);
+      border-radius:var(--radius); padding:13px 18px;
+      cursor:pointer; font-size:0.88rem; font-weight:500; color:var(--text-sub);
+      text-align:left; width:100%; font-family:'Barlow',sans-serif;
+      transition:all 0.2s ease; display:flex; align-items:center; gap:12px;
+    }
+    .qopt:hover:not(:disabled) { background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.25); color:#fff; }
+    .qopt.ok { border-color:#46d369; background:rgba(70,211,105,0.1); color:#46d369; }
+    .qopt.bad { border-color:var(--red); background:rgba(229,9,20,0.1); color:var(--red); }
+    .qopt:disabled { cursor:not-allowed; }
+    .qfb {
+      margin-top:1rem; padding:12px 16px; border-radius:var(--radius);
+      font-size:0.83rem; line-height:1.5; display:none; font-weight:400;
+    }
+    .qfb.show { display:block; }
+    .qfb.ok { background:rgba(70,211,105,0.1); color:#46d369; border:1px solid rgba(70,211,105,0.25); }
+    .qfb.bad { background:rgba(229,9,20,0.1); color:#ff6b6b; border:1px solid rgba(229,9,20,0.3); }
+    .qresult { text-align:center; padding:1rem 0; }
+    .rem { font-size:3.5rem; margin-bottom:0.8rem; display:block; animation:pop 0.5s ease; }
+    @keyframes pop { 0%{transform:scale(0);} 80%{transform:scale(1.15);} 100%{transform:scale(1);} }
+    .rscore {
+      font-family:'Bebas Neue',sans-serif; font-size:4rem; letter-spacing:3px;
+      color:var(--red); margin-bottom:0.2rem;
+    }
+    .rlabel { color:var(--text-dim); font-size:0.85rem; margin-bottom:1.8rem; letter-spacing:1px; text-transform:uppercase; }
+    .rbar { height:4px; background:rgba(255,255,255,0.08); margin-bottom:1.5rem; }
+    .rbarfill { height:100%; background:linear-gradient(90deg,var(--red),#ff6b6b); transition:width 1s ease; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      background:#000; color:rgba(255,255,255,0.35);
+      padding:3rem 4%; text-align:center;
+    }
+    .f-logo {
+      font-family:'Bebas Neue',sans-serif; font-size:1.8rem;
+      letter-spacing:2px; color:var(--red); margin-bottom:0.5rem;
+    }
+    footer p { font-size:0.78rem; letter-spacing:0.5px; }
+    footer strong { color:var(--text-dim); font-weight:600; }
+
+    /* ===== BACK TO TOP ===== */
+    #btt {
+      position:fixed; bottom:28px; right:28px;
+      width:42px; height:42px; background:var(--red); color:#fff;
+      border:none; border-radius:var(--radius); font-size:1rem;
+      cursor:pointer; box-shadow:0 4px 20px rgba(229,9,20,0.5);
+      z-index:998; display:none; align-items:center; justify-content:center;
+      transition:all var(--t);
+    }
+    #btt:hover { background:var(--red-lt); transform:translateY(-2px); }
+    #btt.show { display:flex; }
+
+    /* ===== RESPONSIVE ===== */
+    @media(max-width:768px){
+      .n-links { display:none; }
+      .hburg { display:flex; }
+      .hero-stats { gap:1.5rem; flex-wrap:wrap; }
+      .hdesc { max-width:100%; }
+      .w { padding:3rem 4%; }
+      .cg3,.cg2 { grid-template-columns:1fr; }
+      .ep-thumb { display:none; }
+      h1.htitle { font-size:3.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="l-logo">🧪 CHEMPROTO</div>
+  <div class="l-bar"><div class="l-fill"></div></div>
+  <div class="l-sub">Loading Prototype</div>
+</div>
+
+<div id="sp"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="n-logo" onclick="showSection('home')">
+    🧪 CHEMPROTO
+    <small>MOSQUITO<br>REPELLENT</small>
+  </div>
+  <ul class="n-links" id="nl">
+    <li><a href="#" class="active" data-sec="home">Home</a></li>
+    <li><a href="#" data-sec="chemicals">Chemicals</a></li>
+    <li><a href="#" data-sec="procedure">Procedure</a></li>
+    <li><a href="#" data-sec="diagram">Diagram</a></li>
+    <li><a href="#" data-sec="media">Media</a></li>
+    <li><a href="#" data-sec="applications">Applications</a></li>
+    <li><a href="#" data-sec="reaction">Mechanism</a></li>
+    <li><a href="#" data-sec="quiz">Quiz</a></li>
+  </ul>
+  <div class="n-right">
+    <input class="n-search" placeholder="🔍 Search..." onfocus="this.placeholder=''" onblur="this.placeholder='🔍 Search...'">
+    <div class="n-avatar">🧪</div>
+    <div class="hburg" id="hb"><span></span><span></span><span></span></div>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mmenu" id="mm">
+  <a href="#" data-sec="home">🏠 Home</a>
+  <a href="#" data-sec="chemicals">🌿 Chemicals</a>
+  <a href="#" data-sec="procedure">📋 Procedure</a>
+  <a href="#" data-sec="diagram">📊 Block Diagram</a>
+  <a href="#" data-sec="media">🎬 Media</a>
+  <a href="#" data-sec="applications">✅ Applications</a>
+  <a href="#" data-sec="reaction">⚗️ Mechanism</a>
+  <a href="#" data-sec="quiz">🧠 Quiz</a>
+</div>
+
+<main>
+
+<!-- HOME -->
+<section id="home" class="active">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span>Now Streaming · Science Project 2026</div>
+    <h1 class="htitle">MOSQUITO<br><span>REPELLENT</span><br>LIQUID</h1>
+    <div class="hero-meta">
+      <span class="hm-badge">2026</span>
+      <span class="hm-dot"></span>
+      <span style="color:var(--text-sub);font-size:0.82rem">10 min prep</span>
+      <span class="hm-dot"></span>
+      <span style="color:var(--text-sub);font-size:0.82rem">7 Steps</span>
+      <span class="hm-dot"></span>
+      <span style="color:#46d369;font-size:0.82rem;font-weight:600">100% Natural Base</span>
+    </div>
+    <p class="hdesc">A science-backed, eco-friendly formulation using herbal extracts and essential oils — engineered to confuse mosquito sensory receptors and protect your space naturally.</p>
+    <div class="hero-btns">
+      <button class="btn-play" onclick="showSection('procedure')">▶ &nbsp;View Procedure</button>
+      <button class="btn-info" onclick="showSection('chemicals')">ℹ &nbsp;More Info</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hs-item"><div class="hs-num">7</div><div class="hs-label">Steps</div></div>
+      <div class="hs-item"><div class="hs-num">6</div><div class="hs-label">Ingredients</div></div>
+      <div class="hs-item"><div class="hs-num">10m</div><div class="hs-label">Prep Time</div></div>
+      <div class="hs-item"><div class="hs-num">100%</div><div class="hs-label">Natural</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHEMICALS -->
+<section id="chemicals">
+  <div class="w">
+    <div class="row-label">
+      <span class="row-title">INGREDIENTS CATALOG</span>
+      <span class="row-see">See All →</span>
+    </div>
+    <p class="ssub">Carefully selected natural and chemical components forming an effective, skin-safe repellent formulation.</p>
+    <div class="cg cg3">
+      <div class="ncard">
+        <div class="ncard-thumb"><span class="ncard-em">🌿</span></div>
+        <div class="ncard-body">
+          <div class="ncard-top">
+            <div class="ncard-play">▶</div>
+            <span class="ncard-badge">Active</span>
+          </div>
+          <h3>NEEM EXTRACT</h3>
+          <p>Contains Azadirachtin which disrupts mosquito olfactory receptors, preventing detection of human scent.</p>
+        </div>
+      </div>
+      <div class="ncard">
+        <div class="ncard-thumb" style="background:linear-gradient(135deg,rgba(180,0,60,0.6),rgba(229,9,20,0.1))"><span class="ncard-em">🌸</span></div>
+        <div class="ncard-body">
+          <div class="ncard-top">
+            <div class="ncard-play">▶</div>
+            <span class="ncard-badge">Vapor</span>
+          </div>
+          <h3>ESSENTIAL OIL</h3>
+          <p>Releases potent aromatic vapors that mosquitoes strongly avoid. Doubles as a fragrance carrier.</p>
+        </div>
+      </div>
+      <div class="ncard">
+        <div class="ncard-thumb" style="background:linear-gradient(135deg,rgba(120,80,0,0.6),rgba(200,140,0,0.1))"><span class="ncard-em">🥥</span></div>
+        <div class="ncard-body">
+          <div class="ncard-top">
+            <div class="ncard-play">▶</div>
+            <span class="ncard-badge">Carrier</span>
+          </div>
+          <h3>COCONUT OIL</h3>
+          <p>Acts as a lipid carrier, dissolving herbal and oil-based components into a uniform, stable emulsion.</p>
+        </div>
+      </div>
+      <div class="ncard">
+        <div class="ncard-thumb" style="background:linear-gradient(135deg,rgba(0,80,160,0.5),rgba(0,120,200,0.1))"><span class="ncard-em">💧</span></div>
+        <div class="ncard-body">
+          <div class="ncard-top">
+            <div class="ncard-play">▶</div>
+            <span class="ncard-badge">Solvent</span>
+          </div>
+          <h3>DISTILLED WATER</h3>
+          <p>Pure, mineral-free water that adjusts viscosity and improves solubility across all ingredient types.</p>
+        </div>
+      </div>
+      <div class="ncard">
+        <div class="ncard-thumb" style="background:linear-gradient(135deg,rgba(0,140,160,0.5),rgba(0,200,220,0.1))"><span class="ncard-em">🧊</span></div>
+        <div class="ncard-body">
+          <div class="ncard-top">
+            <div class="ncard-play">▶</div>
+            <span class="ncard-badge">Stabilizer</span>
+          </div>
+          <h3>METHANOL CRYSTALS</h3>
+          <p>Enhances volatility and vapor diffusion, stabilizing the fragrance over extended periods.</p>
+        </div>
+      </div>
+      <div class="ncard">
+        <div class="ncard-thumb" style="background:linear-gradient(135deg,rgba(60,60,60,0.8),rgba(100,100,100,0.1))"><span class="ncard-em">🧴</span></div>
+        <div class="ncard-body">
+          <div class="ncard-top">
+            <div class="ncard-play">▶</div>
+            <span class="ncard-badge">Pack</span>
+          </div>
+          <h3>PLASTIC BOTTLE</h3>
+          <p>Chemical-resistant HDPE container for safe storage, dispensing, and transportation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCEDURE -->
+<section id="procedure">
+  <div class="w">
+    <div class="row-label">
+      <span class="row-title">EPISODES · PROCEDURE</span>
+      <span style="font-size:0.75rem;color:var(--text-dim);letter-spacing:1px">7 STEPS</span>
+    </div>
+    <p class="ssub">Follow each episode step-by-step to prepare the mosquito repellent liquid safely.</p>
+    <div class="ep-list" id="eplist">
+      <div class="ep-item"><div class="ep-num">1</div><div class="ep-thumb">🧪</div><div class="ep-info"><h4>MEASURE CARRIER OILS</h4><p>Accurately measure 60 ml Coconut Oil and 30 ml Essential Oil using calibrated glassware.</p></div><div class="ep-dur">~2 min</div></div>
+      <div class="ep-item"><div class="ep-num">2</div><div class="ep-thumb">🔥</div><div class="ep-info"><h4>HEAT &amp; COMBINE OILS</h4><p>Gently heat both oils over low flame, stirring continuously to form a uniform mixture.</p></div><div class="ep-dur">~3 min</div></div>
+      <div class="ep-item"><div class="ep-num">3</div><div class="ep-thumb">🌿</div><div class="ep-info"><h4>ADD NEEM EXTRACT</h4><p>Add Neem Extract slowly into the warm oil mixture, stirring to integrate evenly.</p></div><div class="ep-dur">~2 min</div></div>
+      <div class="ep-item"><div class="ep-num">4</div><div class="ep-thumb">⏳</div><div class="ep-info"><h4>BOIL THE MIXTURE</h4><p>Bring to a gentle boil and maintain for 10 minutes while stirring to activate repellent compounds.</p></div><div class="ep-dur">10 min</div></div>
+      <div class="ep-item"><div class="ep-num">5</div><div class="ep-thumb">🧹</div><div class="ep-info"><h4>FILTER THE SOLUTION</h4><p>Pass through a fine filter or muslin cloth to remove undissolved plant matter.</p></div><div class="ep-dur">~2 min</div></div>
+      <div class="ep-item"><div class="ep-num">6</div><div class="ep-thumb">❄️</div><div class="ep-info"><h4>ADD METHANOL CRYSTALS</h4><p>Once cooled, dissolve Methanol Crystals to stabilize and enhance vapor diffusion.</p></div><div class="ep-dur">~1 min</div></div>
+      <div class="ep-item"><div class="ep-num">7</div><div class="ep-thumb">✅</div><div class="ep-info"><h4>PACKAGE &amp; STORE</h4><p>Pour into a clean HDPE bottle, seal tightly and store in a cool, dry place.</p></div><div class="ep-dur">~1 min</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DIAGRAM -->
+<section id="diagram">
+  <div class="w">
+    <div class="row-label"><span class="row-title">PROCESS FLOW</span></div>
+    <p class="ssub">Complete manufacturing workflow from raw ingredients to the finished product.</p>
+    <div class="flow">
+      <div class="fnode fs">🥥 Coconut Oil &nbsp;+&nbsp; 🌸 Essential Oil</div>
+      <div class="farr"></div>
+      <div class="fnode">🔥 Heat &amp; Stir Continuously</div>
+      <div class="farr"></div>
+      <div class="fnode">🌿 Add Neem Extract</div>
+      <div class="farr"></div>
+      <div class="fnode">⏳ Boil for 10 Minutes</div>
+      <div class="farr"></div>
+      <div class="fnode">🧹 Filter the Solution</div>
+      <div class="farr"></div>
+      <div class="fnode">❄️ Add Methanol Crystals</div>
+      <div class="farr"></div>
+      <div class="fnode fe">✅ &nbsp;FINAL MOSQUITO REPELLENT LIQUID</div>
+    </div>
+  </div>
+</section>
+
+<!-- MEDIA -->
+<section id="media">
+  <div class="w">
+    <div class="row-label"><span class="row-title">WATCH · DEMONSTRATION</span></div>
+    <p class="ssub">Watch the full preparation walkthrough of the mosquito repellent liquid.</p>
+    <div class="vwrap">
+      <iframe src="https://www.youtube.com/embed/GBjLgU1WZvo" allowfullscreen loading="lazy"></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- APPLICATIONS -->
+<section id="applications">
+  <div class="w">
+    <div class="row-label"><span class="row-title">USE CASES &amp; SAFETY</span></div>
+    <p class="ssub">Where to deploy the product and critical safety protocols during preparation and use.</p>
+    <div class="cg cg2">
+      <div class="acard gr">
+        <h3>✅ Applications</h3>
+        <ul>
+          <li>Homes and Bedrooms</li>
+          <li>Hospitals and Clinics</li>
+          <li>Schools and Offices</li>
+          <li>Outdoor Protection Zones</li>
+        </ul>
+      </div>
+      <div class="acard rd">
+        <h3>⚠️ Precautions</h3>
+        <ul>
+          <li>Wear gloves during preparation</li>
+          <li>Avoid direct contact with chemicals</li>
+          <li>Keep away from open flames</li>
+          <li>Store in a cool and dry place</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REACTION -->
+<section id="reaction">
+  <div class="w">
+    <div class="row-label"><span class="row-title">SCIENCE · MECHANISM</span></div>
+    <p class="ssub">The chemistry behind how the formulation deters mosquitoes at a molecular level.</p>
+    <div class="mbox">
+      <span class="mbox-icon">⚗️</span>
+      <p>The liquid releases vapors of Neem Extract and Essential Oils upon diffusion into the air. These aromatic compounds bind to mosquito olfactory receptors, effectively masking human scent signals. Methanol Crystals enhance volatility and longevity of these vapors, ensuring continuous protection.</p>
+      <div class="mtags">
+        <span class="mtag">Azadirachtin Binding</span>
+        <span class="mtag">Olfactory Disruption</span>
+        <span class="mtag">Vapor Diffusion</span>
+        <span class="mtag">Scent Masking</span>
+        <span class="mtag">Long Duration</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="w">
+    <div class="row-label"><span class="row-title">KNOWLEDGE · QUIZ</span></div>
+    <p class="ssub">Test your understanding of the mosquito repellent liquid and its science.</p>
+    <div class="qcard"><div id="quiz-inner"></div></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="f-logo">🧪 CHEMPROTO</div>
+  <p>© 2026 <strong>ChemProto</strong> · Mosquito Repellent Liquid Prototype · Science Project</p>
+</footer>
+
+<button id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// LOADER
+window.addEventListener('load',()=>{
+  setTimeout(()=>{ document.getElementById('loader').classList.add('done');
+    setTimeout(()=>document.getElementById('loader').remove(),700);
+  },1900);
+});
+
+// SCROLL
+const sp=document.getElementById('sp'),nav=document.getElementById('nav'),btt=document.getElementById('btt');
+window.addEventListener('scroll',()=>{
+  const p=window.scrollY/(document.body.scrollHeight-innerHeight)*100;
+  sp.style.width=p+'%';
+  nav.classList.toggle('solid',window.scrollY>60);
+  btt.classList.toggle('show',window.scrollY>400);
+});
+
+// NAV
+document.querySelectorAll('[data-sec]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    showSection(a.dataset.sec);
+    if(document.getElementById('mm').classList.contains('open')) toggleMob();
+  });
+});
+
+function showSection(id){
+  document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.n-links [data-sec]').forEach(a=>a.classList.toggle('active',a.dataset.sec===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='procedure') animEp();
+}
+
+// MOBILE
+function toggleMob(){
+  document.getElementById('hb').classList.toggle('open');
+  document.getElementById('mm').classList.toggle('open');
+}
+document.getElementById('hb').addEventListener('click',toggleMob);
+
+// PROCEDURE ANIMATION
+function animEp(){
+  document.querySelectorAll('.ep-item').forEach((el,i)=>{
+    el.classList.remove('vis');
+    setTimeout(()=>el.classList.add('vis'), i*110+50);
+  });
+}
+
+// QUIZ DATA
+const QD=[
+  {q:"Which natural ingredient is most effective for mosquito repellency?",opts:["Distilled Water","Neem Extract","Plastic Bottle","Coconut Oil"],ans:1,info:"Neem contains Azadirachtin which disrupts mosquito sensory receptors."},
+  {q:"Why are essential oils added in the mosquito liquid?",opts:["For packaging","For fragrance + repellent vapors","For boiling","For cooling"],ans:1,info:"Essential oils release vapors that mosquitoes strongly dislike."},
+  {q:"What is the primary role of coconut oil in the formulation?",opts:["Carrier oil","Insect poison","Water purifier","Cooling agent"],ans:0,info:"Coconut oil dissolves herbal extracts and increases the product's longevity."},
+  {q:"Where should the mosquito repellent liquid be stored?",opts:["Near fire","Open sunlight","Cool & dry place","In an open container"],ans:2,info:"Heat causes evaporation and reduces the product's effectiveness."},
+  {q:"How does the repellent liquid work against mosquitoes?",opts:["Kills them instantly","Blocks their smell receptors","Changes air colour","Freezes the air"],ans:1,info:"The vapors confuse mosquitoes so they cannot detect human presence."}
+];
+
+let curQ=0,score=0;
+
+function loadQuiz(){
+  const pct=(curQ/QD.length)*100;
+  document.getElementById('quiz-inner').innerHTML=`
+    <div class="qhdr">
+      <span class="qnum">EPISODE ${curQ+1} OF ${QD.length}</span>
+      <span class="qbadge">SCORE: ${score}</span>
+    </div>
+    <div class="qpbar"><div class="qpfill" style="width:${pct}%"></div></div>
+    <div class="qquestion">${QD[curQ].q}</div>
+    <div class="qopts">
+      ${QD[curQ].opts.map((o,i)=>`
+        <button class="qopt" onclick="checkAns(${i})">
+          <span style="width:22px;height:22px;border:2px solid currentColor;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;flex-shrink:0;font-family:'Bebas Neue',sans-serif;letter-spacing:1px">${i+1}</span>
+          ${o}
+        </button>`).join('')}
+    </div>
+    <div class="qfb" id="qfb"></div>`;
+}
+
+function checkAns(sel){
+  document.querySelectorAll('.qopt').forEach(o=>o.disabled=true);
+  const fb=document.getElementById('qfb');
+  const ok=sel===QD[curQ].ans;
+  if(ok){score++;document.querySelectorAll('.qopt')[sel].classList.add('ok');fb.className='qfb show ok';fb.innerHTML='✅ Correct! '+QD[curQ].info;}
+  else{document.querySelectorAll('.qopt')[sel].classList.add('bad');document.querySelectorAll('.qopt')[QD[curQ].ans].classList.add('ok');fb.className='qfb show bad';fb.innerHTML='❌ Wrong. '+QD[curQ].info;}
+  setTimeout(()=>{curQ++;curQ<QD.length?loadQuiz():showResult();},2200);
+}
+
+function showResult(){
+  const pct=Math.round(score/QD.length*100);
+  const em=pct===100?'🏆':pct>=60?'🎬':'📺';
+  const msg=pct===100?'PERFECT SCORE!':pct>=60?'GREAT WORK!':'KEEP STUDYING!';
+  document.getElementById('quiz-inner').innerHTML=`
+    <div class="qresult">
+      <span class="rem">${em}</span>
+      <div class="rscore">${score} / ${QD.length}</div>
+      <div class="rlabel">${msg} · ${pct}% CORRECT</div>
+      <div class="rbar"><div class="rbarfill" id="rbf" style="width:0%"></div></div>
+      <button class="btn-play" onclick="restartQuiz()" style="margin:0 auto;display:flex">▶ &nbsp;Restart Quiz</button>
+    </div>`;
+  setTimeout(()=>document.getElementById('rbf').style.width=pct+'%',100);
+}
+
+function restartQuiz(){curQ=0;score=0;loadQuiz();}
+
+// INIT
+showSection('home');
+loadQuiz();
+</script>
+</body>
+</html>
